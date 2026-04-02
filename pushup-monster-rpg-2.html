@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ PushUp Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --blood: #8b0000;
+    --blood-light: #cc2200;
+    --dark: #0a0608;
+    --dark2: #110d0f;
+    --dark3: #1a1218;
+    --dark4: #241820;
+    --panel: #16101a;
+    --panel2: #1e1628;
+    --border: #3a2a1a;
+    --border2: #4a3428;
+    --text: #e8d5b0;
+    --text-dim: #8a7060;
+    --green: #2ecc71;
+    --orange: #e67e22;
+    --red: #e74c3c;
+    --cyan: #00d4ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Crimson Text', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(139,0,0,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(80,0,120,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 90%, rgba(201,168,76,0.04) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Grain texture */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(10,6,8,0.95) 0%, rgba(16,10,14,0.8) 100%);
+  }
+
+  .header h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(201,168,76,0.5), 0 2px 4px rgba(0,0,0,0.8);
+    letter-spacing: 4px;
+  }
+
+  .header-sub {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* ===== MAIN LAYOUT ===== */
+  .main {
+    position: relative;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    height: calc(100vh - 70px);
+  }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; height: auto; }
+  }
+
+  /* ===== LEFT PANEL - CAMERA ===== */
+  .camera-panel {
+    position: relative;
+    background: #050305;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .camera-container {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    background: #000;
+  }
+
+  #videoElement {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scaleX(-1);
+  }
+
+  #poseCanvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1);
+  }
+
+  /* Camera overlay stats */
+  .cam-overlay {
+    position: absolute;
+    top: 12px; left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+  }
+
+  .cam-stat {
+    background: rgba(0,0,0,0.75);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--gold);
+    backdrop-filter: blur(4px);
+  }
+
+  .cam-stat span { color: #fff; font-size: 1rem; }
+
+  .phase-indicator {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    z-index: 10;
+    transition: all 0.2s;
+    backdrop-filter: blur(6px);
+  }
+
+  .phase-up {
+    background: rgba(46,204,113,0.25);
+    border: 1px solid rgba(46,204,113,0.6);
+    color: #2ecc71;
+    box-shadow: 0 0 20px rgba(46,204,113,0.3);
+  }
+
+  .phase-down {
+    background: rgba(231,76,60,0.25);
+    border: 1px solid rgba(231,76,60,0.6);
+    color: #e74c3c;
+    box-shadow: 0 0 20px rgba(231,76,60,0.3);
+  }
+
+  .phase-ready {
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--gold);
+  }
+
+  /* Angle display */
+  .angle-display {
+    position: absolute;
+    top: 12px; right: 12px;
+    z-index: 10;
+    text-align: center;
+  }
+
+  .angle-circle {
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .angle-val {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--gold-light);
+    line-height: 1;
+  }
+
+  .angle-label {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Camera controls */
+  .camera-controls {
+    padding: 12px 16px;
+    background: var(--dark2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid;
+  }
+
+  .btn-start {
+    background: linear-gradient(135deg, #1a4a1a, #0d2e0d);
+    border-color: #2ecc71;
+    color: #2ecc71;
+    flex: 1;
+  }
+  .btn-start:hover { background: linear-gradient(135deg, #2a5a2a, #1a3e1a); box-shadow: 0 0 15px rgba(46,204,113,0.3); }
+
+  .btn-stop {
+    background: linear-gradient(135deg, #4a1a1a, #2e0d0d);
+    border-color: #e74c3c;
+    color: #e74c3c;
+    flex: 1;
+  }
+  .btn-stop:hover { background: linear-gradient(135deg, #5a2a2a, #3e1a1a); box-shadow: 0 0 15px rgba(231,76,60,0.3); }
+
+  .btn-reset {
+    background: linear-gradient(135deg, #2a2a1a, #1a1a0d);
+    border-color: var(--gold);
+    color: var(--gold);
+    flex: 1;
+  }
+  .btn-reset:hover { box-shadow: 0 0 15px rgba(201,168,76,0.3); }
+
+  /* Camera placeholder */
+  .cam-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at center, #1a0d1a 0%, #050305 70%);
+    gap: 16px;
+  }
+
+  .cam-placeholder-icon { font-size: 4rem; opacity: 0.4; }
+  .cam-placeholder-text {
+    font-family: 'Cinzel', serif;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  /* Attack flash */
+  .attack-flash {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,100,0,0.3);
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.05s;
+  }
+
+  .attack-flash.active { opacity: 1; }
+
+  /* ===== RIGHT PANEL - RPG ===== */
+  .rpg-panel {
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Monster zone */
+  .monster-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .monster-zone::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 30%;
+    background: linear-gradient(0deg, rgba(139,0,0,0.08) 0%, transparent 100%);
+  }
+
+  /* Level badge */
+  .level-badge {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* Monster display */
+  .monster-container {
+    position: relative;
+    text-align: center;
+    transition: transform 0.1s;
+  }
+
+  .monster-container.shake {
+    animation: monsterShake 0.4s ease;
+  }
+
+  @keyframes monsterShake {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    15% { transform: translateX(-8px) rotate(-2deg); }
+    30% { transform: translateX(8px) rotate(2deg); }
+    45% { transform: translateX(-6px) rotate(-1deg); }
+    60% { transform: translateX(6px) rotate(1deg); }
+    75% { transform: translateX(-3px); }
+    90% { transform: translateX(3px); }
+  }
+
+  .monster-emoji {
+    font-size: clamp(5rem, 10vw, 8rem);
+    display: block;
+    filter: drop-shadow(0 0 20px rgba(139,0,0,0.5));
+    transition: all 0.3s;
+    line-height: 1;
+    position: relative;
+  }
+
+  .monster-hit-flash {
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,80,0,0.6) 0%, transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.05s;
+  }
+
+  .monster-hit-flash.active { opacity: 1; }
+
+  .monster-dying {
+    animation: monsterDie 0.8s forwards;
+  }
+
+  @keyframes monsterDie {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; filter: drop-shadow(0 0 20px rgba(255,80,0,0.8)); }
+    40% { transform: scale(1.3) rotate(10deg); opacity: 0.8; filter: drop-shadow(0 0 40px rgba(255,200,0,1)); }
+    100% { transform: scale(0) rotate(180deg); opacity: 0; }
+  }
+
+  .monster-name {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+    font-weight: 700;
+    color: var(--blood-light);
+    text-shadow: 0 0 20px rgba(204,34,0,0.5);
+    margin-top: 10px;
+    letter-spacing: 2px;
+  }
+
+  /* Damage popup */
+  .damage-popup {
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: #ff4400;
+    text-shadow: 0 0 10px rgba(255,68,0,0.8), 2px 2px 0 #000;
+    pointer-events: none;
+    z-index: 20;
+    opacity: 0;
+  }
+
+  .damage-popup.pop {
+    animation: damageFloat 0.8s ease-out forwards;
+  }
+
+  @keyframes damageFloat {
+    0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(0.5); }
+    20% { transform: translateX(-50%) translateY(-10px) scale(1.2); }
+    60% { opacity: 1; transform: translateX(-50%) translateY(-40px) scale(1); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-70px) scale(0.8); }
+  }
+
+  /* Victory overlay */
+  .victory-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.85);
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .victory-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .victory-text {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(201,168,76,0.8);
+    animation: victoryPulse 0.5s ease infinite alternate;
+    text-align: center;
+  }
+
+  @keyframes victoryPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); text-shadow: 0 0 50px rgba(201,168,76,1); }
+  }
+
+  .victory-sub {
+    color: var(--text-dim);
+    font-size: 1rem;
+    margin-top: 8px;
+    letter-spacing: 3px;
+  }
+
+  /* ===== HEALTH BAR ===== */
+  .health-section {
+    padding: 0 20px 12px;
+  }
+
+  .health-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .health-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .health-numbers {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  .health-bar-bg {
+    height: 20px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .health-bar-fill {
+    height: 100%;
+    border-radius: 1px;
+    transition: width 0.3s ease, background 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .health-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+    animation: healthShine 2s linear infinite;
+  }
+
+  @keyframes healthShine {
+    from { left: -100%; }
+    to { left: 200%; }
+  }
+
+  .health-high { background: linear-gradient(90deg, #1a6b1a, #2ecc71); }
+  .health-mid  { background: linear-gradient(90deg, #7a4a00, #e67e22); }
+  .health-low  { background: linear-gradient(90deg, #5a0000, #e74c3c); }
+
+  /* ===== STATS BAR ===== */
+  .stats-bar {
+    padding: 12px 20px;
+    background: var(--dark2);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+  }
+
+  .stat-box {
+    text-align: center;
+    padding: 8px 4px;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat-box:last-child { border-right: none; }
+
+  .stat-icon { font-size: 1.2rem; display: block; }
+  .stat-value {
+    font-family: 'Cinzel', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--gold-light);
+    display: block;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* Decorative divider */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 20px;
+    margin: 4px 0;
+  }
+
+  .divider-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border2), transparent);
+  }
+
+  .divider-gem {
+    width: 8px; height: 8px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    box-shadow: 0 0 8px rgba(201,168,76,0.6);
+  }
+
+  /* Loading screen */
+  .loading-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--dark);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: opacity 0.5s;
+  }
+
+  .loading-screen.fade-out { opacity: 0; pointer-events: none; }
+
+  .loading-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 2.5rem;
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(201,168,76,0.6);
+    animation: titlePulse 2s ease infinite;
+  }
+
+  @keyframes titlePulse {
+    0%, 100% { text-shadow: 0 0 40px rgba(201,168,76,0.6); }
+    50% { text-shadow: 0 0 80px rgba(201,168,76,1), 0 0 120px rgba(201,168,76,0.4); }
+  }
+
+  .loading-bar-bg {
+    width: 300px; height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .loading-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blood), var(--gold));
+    transition: width 0.3s;
+    border-radius: 2px;
+  }
+
+  .loading-text {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+  }
+
+  /* Error */
+  .error-msg {
+    background: rgba(139,0,0,0.2);
+    border: 1px solid rgba(231,76,60,0.5);
+    border-radius: 4px;
+    padding: 8px 16px;
+    color: #e74c3c;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    margin: 0 16px;
+    text-align: center;
+  }
+
+  /* Camera permission modal */
+  .perm-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(6px);
+    padding: 20px;
+  }
+
+  .perm-box {
+    background: var(--panel2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 28px 24px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(139,0,0,0.3);
+    position: relative;
+  }
+
+  .perm-box::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, rgba(201,168,76,0.2), transparent, rgba(139,0,0,0.2));
+    z-index: -1;
+  }
+
+  .perm-icon { font-size: 3rem; margin-bottom: 12px; }
+
+  .perm-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .perm-desc {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .perm-steps {
+    text-align: left;
+    background: rgba(0,0,0,0.3);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(201,168,76,0.15);
+  }
+
+  .perm-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .perm-step:last-child { margin-bottom: 0; }
+
+  .perm-step-num {
+    background: var(--blood-light);
+    color: #fff;
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .btn-perm-settings {
+    width: 100%;
+    padding: 12px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    border: 1px solid var(--gold);
+    background: linear-gradient(135deg, rgba(201,168,76,0.15), rgba(201,168,76,0.05));
+    color: var(--gold);
+    border-radius: 4px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+  }
+
+  .btn-perm-settings:hover {
+    background: linear-gradient(135deg, rgba(201,168,76,0.3), rgba(201,168,76,0.1));
+    box-shadow: 0 0 20px rgba(201,168,76,0.3);
+  }
+
+  .btn-perm-retry {
+    width: 100%;
+    padding: 12px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    border: 1px solid #2ecc71;
+    background: linear-gradient(135deg, rgba(46,204,113,0.15), rgba(46,204,113,0.05));
+    color: #2ecc71;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-perm-retry:hover {
+    background: linear-gradient(135deg, rgba(46,204,113,0.3), rgba(46,204,113,0.1));
+    box-shadow: 0 0 20px rgba(46,204,113,0.3);
+  }
+
+  .perm-note {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+
+  /* Sparkle particles */
+  .particle {
+    position: absolute;
+    pointer-events: none;
+    z-index: 25;
+    font-size: 1.2rem;
+    animation: particleFly 1s ease-out forwards;
+  }
+
+  @keyframes particleFly {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: var(--fly); }
+  }
+
+  .mediapipe-status {
+    position: absolute;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    background: rgba(0,0,0,0.7);
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    z-index: 15;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-title">⚔️ PushUp Quest</div>
+  <div class="loading-bar-bg">
+    <div class="loading-bar-fill" id="loadingBar" style="width:0%"></div>
+  </div>
+  <div class="loading-text" id="loadingText">CHARGEMENT DES RUNES...</div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <h1>⚔️ PushUp Quest</h1>
+  <div class="header-sub">Combats de Monstres par la Force</div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- LEFT: Camera -->
+  <div class="camera-panel">
+    <div class="camera-container" id="cameraContainer">
+
+      <div class="cam-placeholder" id="camPlaceholder">
+        <div class="cam-placeholder-icon">📷</div>
+        <div class="cam-placeholder-text">
+          Lance la caméra<br>pour commencer le combat<br><br>
+          <span style="font-size:0.75rem; color: var(--gold); opacity:0.6">Place-toi de profil<br>bras visibles</span>
+        </div>
+      </div>
+
+      <video id="videoElement" autoplay playsinline style="display:none"></video>
+      <canvas id="poseCanvas" style="display:none"></canvas>
+      <div class="attack-flash" id="attackFlash"></div>
+
+      <!-- Overlay stats -->
+      <div class="cam-overlay" id="camOverlay" style="display:none">
+        <div class="cam-stat">💪 POMPES <span id="overlayCount">0</span></div>
+        <div class="cam-stat">⚡ PHASE <span id="overlayPhase">—</span></div>
+      </div>
+
+      <!-- Angle circle -->
+      <div class="angle-display" id="angleDisplay" style="display:none">
+        <div class="angle-circle">
+          <div class="angle-val" id="angleVal">—</div>
+          <div class="angle-label">ANGLE</div>
+        </div>
+      </div>
+
+      <!-- Phase indicator -->
+      <div class="phase-indicator phase-ready" id="phaseIndicator" style="display:none">
+        ⚔️ PRÊT AU COMBAT
+      </div>
+
+      <!-- MediaPipe status -->
+      <div class="mediapipe-status" id="mpStatus" style="display:none">Chargement MediaPipe...</div>
+
+    </div>
+
+    <div id="errorContainer"></div>
+
+    <!-- Controls -->
+    <div class="camera-controls">
+      <button class="btn btn-start" id="btnStart" onclick="startCamera()">▶ Démarrer</button>
+      <button class="btn btn-stop" id="btnStop" onclick="stopCamera()" style="display:none">■ Arrêter</button>
+      <button class="btn btn-reset" onclick="resetSession()">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: RPG -->
+  <div class="rpg-panel">
+
+    <div class="monster-zone" id="monsterZone">
+      <!-- Victory overlay -->
+      <div class="victory-overlay" id="victoryOverlay">
+        <div style="font-size:3rem">💥</div>
+        <div class="victory-text">MONSTRE VAINCU !</div>
+        <div class="victory-sub" id="victorySubtext">Le prochain ennemi approche...</div>
+      </div>
+
+      <!-- Damage popup -->
+      <div class="damage-popup" id="damagePopup">-3</div>
+
+      <div class="level-badge" id="levelBadge">NIVEAU 1 — BOSS DES MARAIS</div>
+
+      <div class="monster-container" id="monsterContainer">
+        <div class="monster-hit-flash" id="monsterFlash"></div>
+        <span class="monster-emoji" id="monsterEmoji">🐌</span>
+      </div>
+
+      <div class="monster-name" id="monsterName">Slime Ancestral</div>
+    </div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-gem"></div>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- HP bar -->
+    <div class="health-section">
+      <div class="health-header">
+        <span class="health-label">❤️ Points de vie</span>
+        <span class="health-numbers"><span id="hpCurrent">10</span> / <span id="hpMax">10</span></span>
+      </div>
+      <div class="health-bar-bg">
+        <div class="health-bar-fill health-high" id="hpBar" style="width:100%"></div>
+      </div>
+    </div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-gem"></div>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-box">
+        <span class="stat-icon">💪</span>
+        <span class="stat-value" id="statPompes">0</span>
+        <span class="stat-label">Pompes</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-icon">☠️</span>
+        <span class="stat-value" id="statMonstres">0</span>
+        <span class="stat-label">Vaincus</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-icon">🏆</span>
+        <span class="stat-value" id="statLevel">1</span>
+        <span class="stat-label">Niveau</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MediaPipe scripts -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+
+<script>
+// ===== MONSTERS DATA =====
+const MONSTERS = [
+  { name: "Slime Ancestral",    emoji: "🐌", hp: 10,  level: 1, boss: "BOSS DES MARAIS" },
+  { name: "Gobelin Berserk",    emoji: "👺", hp: 25,  level: 2, boss: "CHEF DE TRIBU" },
+  { name: "Orc Guerrier",       emoji: "👹", hp: 50,  level: 3, boss: "SEIGNEUR DES PLAINES" },
+  { name: "Troll des Cavernes", emoji: "🧌", hp: 80,  level: 4, boss: "GARDIEN DES PROFONDEURS" },
+  { name: "Dragon de Sang",     emoji: "🐉", hp: 150, level: 5, boss: "TERREUR AILÉE" },
+  { name: "Démon Primordial",   emoji: "😈", hp: 300, level: 6, boss: "SEIGNEUR DES ENFERS" },
+  { name: "Liche Immortelle",   emoji: "💀", hp: 500, level: 7, boss: "MAÎTRE DE LA MORT" },
+];
+
+// ===== GAME STATE =====
+let gameState = {
+  currentMonsterIdx: 0,
+  currentHp: MONSTERS[0].hp,
+  totalPushups: 0,
+  monstersKilled: 0,
+  cameraActive: false,
+  poseDetecting: false,
+  lastPushupTime: 0,
+};
+
+// ===== PUSH-UP DETECTION STATE =====
+let poseState = {
+  phase: 'up',       // 'up' or 'down'
+  angleHistory: [],
+  lastAngle: 180,
+  cooldown: false,
+};
+
+// ===== MEDIAPIPE =====
+let mediapipePose = null;
+let mpCamera = null;
+let videoStream = null;
+
+const videoEl = document.getElementById('videoElement');
+const canvasEl = document.getElementById('poseCanvas');
+const ctx = canvasEl.getContext('2d');
+
+// ===== LOADING =====
+function updateLoading(pct, text) {
+  document.getElementById('loadingBar').style.width = pct + '%';
+  document.getElementById('loadingText').textContent = text;
+}
+
+window.addEventListener('load', () => {
+  updateLoading(20, 'INVOCATION DES MONSTRES...');
+  setTimeout(() => updateLoading(50, 'FORGERIE DES ARMES...'), 400);
+  setTimeout(() => updateLoading(80, 'OUVERTURE DU PORTAIL...'), 800);
+  setTimeout(() => {
+    updateLoading(100, 'PRÊT AU COMBAT !');
+    setTimeout(() => {
+      const ls = document.getElementById('loadingScreen');
+      ls.classList.add('fade-out');
+      setTimeout(() => ls.remove(), 500);
+    }, 500);
+  }, 1200);
+  
+  renderMonster();
+});
+
+// ===== RENDER MONSTER =====
+function renderMonster() {
+  const m = MONSTERS[gameState.currentMonsterIdx];
+  document.getElementById('monsterEmoji').textContent = m.emoji;
+  document.getElementById('monsterName').textContent = m.name;
+  document.getElementById('levelBadge').textContent = `NIVEAU ${m.level} — ${m.boss}`;
+  document.getElementById('hpMax').textContent = m.hp;
+  document.getElementById('hpCurrent').textContent = gameState.currentHp;
+  document.getElementById('statLevel').textContent = m.level;
+  updateHpBar();
+}
+
+function updateHpBar() {
+  const m = MONSTERS[gameState.currentMonsterIdx];
+  const pct = (gameState.currentHp / m.hp) * 100;
+  const bar = document.getElementById('hpBar');
+  bar.style.width = pct + '%';
+  bar.className = 'health-bar-fill';
+  if (pct > 60) bar.classList.add('health-high');
+  else if (pct > 30) bar.classList.add('health-mid');
+  else bar.classList.add('health-low');
+}
+
+// ===== CAMERA START/STOP =====
+async function stopCamera() {
+  if (videoStream) {
+    videoStream.getTracks().forEach(t => t.stop());
+    videoStream = null;
+  }
+  if (mpCamera) { try { mpCamera.stop(); } catch(e){} mpCamera = null; }
+  
+  videoEl.style.display = 'none';
+  canvasEl.style.display = 'none';
+  document.getElementById('camPlaceholder').style.display = 'flex';
+  document.getElementById('camOverlay').style.display = 'none';
+  document.getElementById('angleDisplay').style.display = 'none';
+  document.getElementById('phaseIndicator').style.display = 'none';
+  document.getElementById('btnStart').style.display = 'inline-flex';
+  document.getElementById('btnStop').style.display = 'none';
+  document.getElementById('mpStatus').style.display = 'none';
+  gameState.cameraActive = false;
+  gameState.poseDetecting = false;
+  
+  // Clear canvas
+  ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+}
+
+// ===== MEDIAPIPE INIT =====
+async function initMediaPipe() {
+  const mpStatusEl = document.getElementById('mpStatus');
+  mpStatusEl.textContent = 'Chargement MediaPipe Pose...';
+  
+  try {
+    mediapipePose = new Pose({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
+    });
+
+    mediapipePose.setOptions({
+      modelComplexity: 1,
+      smoothLandmarks: true,
+      enableSegmentation: false,
+      smoothSegmentation: false,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+
+    mediapipePose.onResults(onPoseResults);
+
+    mpCamera = new Camera(videoEl, {
+      onFrame: async () => {
+        if (mediapipePose && gameState.cameraActive) {
+          await mediapipePose.send({ image: videoEl });
+        }
+      },
+      width: 640,
+      height: 480
+    });
+
+    await mpCamera.start();
+    mpStatusEl.textContent = '✅ Détection active';
+    gameState.poseDetecting = true;
+    setTimeout(() => { mpStatusEl.style.display = 'none'; }, 3000);
+
+  } catch (err) {
+    mpStatusEl.textContent = '⚠️ MediaPipe indisponible - mode manuel';
+    console.warn('MediaPipe error:', err);
+    // Fallback to manual mode
+    setupManualFallback();
+  }
+}
+
+// ===== MANUAL FALLBACK =====
+function setupManualFallback() {
+  const controls = document.querySelector('.camera-controls');
+  const fallbackBtn = document.createElement('button');
+  fallbackBtn.className = 'btn btn-start';
+  fallbackBtn.style.background = 'linear-gradient(135deg, #3a1a4a, #1a0d2e)';
+  fallbackBtn.style.borderColor = '#a855f7';
+  fallbackBtn.style.color = '#a855f7';
+  fallbackBtn.textContent = '💪 POMPE!';
+  fallbackBtn.onclick = () => registerPushup();
+  controls.insertBefore(fallbackBtn, controls.firstChild);
+  
+  document.getElementById('phaseIndicator').textContent = '👆 Mode Manuel Actif';
+  document.getElementById('phaseIndicator').className = 'phase-indicator phase-ready';
+}
+
+// ===== POSE PROCESSING =====
+function onPoseResults(results) {
+  // Sync canvas size
+  canvasEl.width = videoEl.videoWidth || 640;
+  canvasEl.height = videoEl.videoHeight || 480;
+
+  ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+  if (!results.poseLandmarks) return;
+
+  const lm = results.poseLandmarks;
+
+  // Draw skeleton — only upper body relevant for push-ups
+  drawConnectors(ctx, lm, POSE_CONNECTIONS, { color: 'rgba(201,168,76,0.4)', lineWidth: 2 });
+  drawLandmarks(ctx, lm, { color: 'rgba(255,100,50,0.8)', lineWidth: 1, radius: 4 });
+
+  // Get arm landmarks (prefer right arm = indices 12,14,16; left = 11,13,15)
+  // LEFT shoulder=11, elbow=13, wrist=15
+  // RIGHT shoulder=12, elbow=14, wrist=16
+  
+  const leftShoulder = lm[11];
+  const leftElbow    = lm[13];
+  const leftWrist    = lm[15];
+  const rightShoulder = lm[12];
+  const rightElbow    = lm[14];
+  const rightWrist    = lm[16];
+
+  // Use the arm with higher visibility
+  let shoulder, elbow, wrist;
+  const leftVis = (leftShoulder.visibility + leftElbow.visibility + leftWrist.visibility) / 3;
+  const rightVis = (rightShoulder.visibility + rightElbow.visibility + rightWrist.visibility) / 3;
+  
+  if (leftVis > rightVis && leftVis > 0.3) {
+    shoulder = leftShoulder; elbow = leftElbow; wrist = leftWrist;
+  } else if (rightVis > 0.3) {
+    shoulder = rightShoulder; elbow = rightElbow; wrist = rightWrist;
+  } else {
+    updatePhaseUI('ready', '❓ Corps non détecté');
+    return;
+  }
+
+  const angle = calculateAngle(shoulder, elbow, wrist);
+  poseState.lastAngle = angle;
+
+  // Highlight the tracked arm
+  const armPts = [shoulder, elbow, wrist].map(p => ({
+    x: p.x * canvasEl.width,
+    y: p.y * canvasEl.height
+  }));
+
+  ctx.beginPath();
+  ctx.moveTo(armPts[0].x, armPts[0].y);
+  armPts.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.strokeStyle = angle < 90 ? 'rgba(231,76,60,0.9)' : 'rgba(46,204,113,0.9)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Draw angle text on canvas
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(armPts[1].x - 30, armPts[1].y - 20, 65, 22);
+  ctx.fillStyle = angle < 90 ? '#e74c3c' : '#2ecc71';
+  ctx.font = 'bold 14px Cinzel, serif';
+  ctx.fillText(Math.round(angle) + '°', armPts[1].x - 25, armPts[1].y - 3);
+
+  // Update angle display
+  document.getElementById('angleVal').textContent = Math.round(angle) + '°';
+
+  // Push-up detection logic
+  detectPushup(angle);
+}
+
+function calculateAngle(a, b, c) {
+  const radians = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
+  let angle = Math.abs(radians * 180 / Math.PI);
+  if (angle > 180) angle = 360 - angle;
+  return angle;
+}
+
+function detectPushup(angle) {
+  const DOWN_THRESHOLD = 90;
+  const UP_THRESHOLD   = 155;
+  const MIN_INTERVAL_MS = 800;
+
+  // Transition: UP → DOWN
+  if (poseState.phase === 'up' && angle < DOWN_THRESHOLD) {
+    poseState.phase = 'down';
+    updatePhaseUI('down', '⬇ DESCENTE');
+    return;
+  }
+
+  // Transition: DOWN → UP = complete push-up!
+  if (poseState.phase === 'down' && angle > UP_THRESHOLD) {
+    const now = Date.now();
+    if (now - gameState.lastPushupTime > MIN_INTERVAL_MS) {
+      poseState.phase = 'up';
+      gameState.lastPushupTime = now;
+      updatePhaseUI('up', '⬆ MONTÉE ⚔️');
+      registerPushup();
+    }
+    return;
+  }
+
+  // Update phase display without changing state
+  if (poseState.phase === 'up') {
+    updatePhaseUI('ready', `⚔️ POSITION HAUTE (${Math.round(angle)}°)`);
+  } else {
+    updatePhaseUI('down', `⬇ EN BAS (${Math.round(angle)}°)`);
+  }
+}
+
+function updatePhaseUI(type, text) {
+  const el = document.getElementById('phaseIndicator');
+  const overlayPhase = document.getElementById('overlayPhase');
+  el.className = 'phase-indicator phase-' + (type === 'ready' ? 'ready' : type);
+  el.textContent = text;
+  if (overlayPhase) overlayPhase.textContent = type === 'down' ? '⬇' : '⬆';
+}
+
+// ===== REGISTER PUSHUP (ATTACK) =====
+function registerPushup() {
+  if (gameState.currentMonsterIdx >= MONSTERS.length) return;
+
+  gameState.totalPushups++;
+  document.getElementById('statPompes').textContent = gameState.totalPushups;
+  document.getElementById('overlayCount').textContent = gameState.totalPushups;
+
+  // Damage calculation
+  const dmg = 1 + Math.floor(Math.random() * 3); // 1-3 damage
+  gameState.currentHp = Math.max(0, gameState.currentHp - dmg);
+
+  // Visual effects
+  triggerAttackEffects(dmg);
+
+  document.getElementById('hpCurrent').textContent = gameState.currentHp;
+  updateHpBar();
+
+  // Check death
+  if (gameState.currentHp <= 0) {
+    setTimeout(killMonster, 400);
+  }
+}
+
+// ===== VISUAL EFFECTS =====
+function triggerAttackEffects(dmg) {
+  // Camera flash
+  const flash = document.getElementById('attackFlash');
+  flash.classList.add('active');
+  setTimeout(() => flash.classList.remove('active'), 80);
+
+  // Monster shake
+  const mc = document.getElementById('monsterContainer');
+  mc.classList.remove('shake');
+  void mc.offsetWidth; // reflow
+  mc.classList.add('shake');
+
+  // Monster hit flash
+  const mf = document.getElementById('monsterFlash');
+  mf.classList.add('active');
+  setTimeout(() => mf.classList.remove('active'), 100);
+
+  // Damage number popup
+  const popup = document.getElementById('damagePopup');
+  popup.textContent = '-' + dmg;
+  popup.classList.remove('pop');
+  void popup.offsetWidth;
+  popup.classList.add('pop');
+
+  // Screen rumble
+  document.querySelector('.rpg-panel').style.transform = 'translateX(2px)';
+  setTimeout(() => document.querySelector('.rpg-panel').style.transform = '', 80);
+}
+
+// ===== KILL MONSTER =====
+function killMonster() {
+  gameState.monstersKilled++;
+  document.getElementById('statMonstres').textContent = gameState.monstersKilled;
+
+  // Dying animation
+  document.getElementById('monsterEmoji').classList.add('monster-dying');
+
+  // Spawn victory particles
+  spawnParticles();
+
+  // Show victory overlay
+  const vo = document.getElementById('victoryOverlay');
+  vo.classList.add('show');
+
+  const nextIdx = gameState.currentMonsterIdx + 1;
+  if (nextIdx >= MONSTERS.length) {
+    document.getElementById('victorySubtext').textContent = '🏆 TU AS CONQUIS TOUS LES ROYAUMES !';
+  } else {
+    document.getElementById('victorySubtext').textContent = `⚔️ ${MONSTERS[nextIdx].name} approche dans les ténèbres...`;
+  }
+
+  setTimeout(() => {
+    vo.classList.remove('show');
+    document.getElementById('monsterEmoji').classList.remove('monster-dying');
+    document.getElementById('monsterEmoji').style.opacity = '1';
+
+    if (nextIdx < MONSTERS.length) {
+      gameState.currentMonsterIdx = nextIdx;
+      gameState.currentHp = MONSTERS[nextIdx].hp;
+      renderMonster();
+    } else {
+      // All monsters dead - loop back
+      gameState.currentMonsterIdx = 0;
+      gameState.currentHp = MONSTERS[0].hp;
+      renderMonster();
+    }
+  }, 2500);
+}
+
+function spawnParticles() {
+  const zone = document.getElementById('monsterZone');
+  const emojis = ['💥', '⚡', '✨', '🔥', '💫', '⭐'];
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    const x = 30 + Math.random() * 40;
+    const y = 20 + Math.random() * 60;
+    p.style.left = x + '%';
+    p.style.top = y + '%';
+    const dx = (Math.random() - 0.5) * 120;
+    const dy = -60 - Math.random() * 80;
+    p.style.setProperty('--fly', `translate(${dx}px, ${dy}px) rotate(${Math.random()*360}deg) scale(0)`);
+    p.style.animationDelay = Math.random() * 0.3 + 's';
+    zone.appendChild(p);
+    setTimeout(() => p.remove(), 1500);
+  }
+}
+
+// ===== RESET =====
+function resetSession() {
+  gameState.currentMonsterIdx = 0;
+  gameState.currentHp = MONSTERS[0].hp;
+  gameState.totalPushups = 0;
+  gameState.monstersKilled = 0;
+  gameState.lastPushupTime = 0;
+  poseState.phase = 'up';
+
+  document.getElementById('statPompes').textContent = '0';
+  document.getElementById('statMonstres').textContent = '0';
+  document.getElementById('overlayCount').textContent = '0';
+  document.getElementById('victoryOverlay').classList.remove('show');
+  document.getElementById('monsterEmoji').classList.remove('monster-dying');
+
+  renderMonster();
+}
+
+// Resize canvas when video loads
+videoEl.addEventListener('loadedmetadata', () => {
+  canvasEl.width = videoEl.videoWidth;
+  canvasEl.height = videoEl.videoHeight;
+});
+
+// ===== PERMISSION HELPERS =====
+
+function detectDevice() {
+  const ua = navigator.userAgent;
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  const isSamsung = /Samsung|SM-|Galaxy/i.test(ua);
+  const isChrome = /Chrome/i.test(ua) && !/Edg/i.test(ua);
+  const isFirefox = /Firefox/i.test(ua);
+  const isSafari = /Safari/i.test(ua) && !isChrome;
+  return { isAndroid, isIOS, isSamsung, isChrome, isFirefox, isSafari };
+}
+
+function showPermissionModal() {
+  const modal = document.getElementById('permModal');
+  const stepsEl = document.getElementById('permSteps');
+  const noteEl = document.getElementById('permNote');
+  const btnSettings = document.getElementById('btnPermSettings');
+  const dev = detectDevice();
+
+  let steps = [];
+  let note = '';
+  let showSettingsBtn = true;
+
+  if (dev.isAndroid && dev.isChrome) {
+    steps = [
+      { num: '1', text: 'Appuie sur l\'icône 🔒 dans la barre d\'adresse de Chrome' },
+      { num: '2', text: 'Appuie sur <strong>Autorisations</strong>' },
+      { num: '3', text: 'Active <strong>Caméra → Autoriser</strong>' },
+      { num: '4', text: 'Recharge la page et réessaie' },
+    ];
+    note = '📱 Samsung Galaxy : Paramètres → Applications → Chrome → Autorisations → Caméra';
+  } else if (dev.isAndroid && dev.isFirefox) {
+    steps = [
+      { num: '1', text: 'Appuie sur les 3 points ⋮ en haut à droite' },
+      { num: '2', text: 'Va dans <strong>Paramètres → Autorisations du site</strong>' },
+      { num: '3', text: 'Trouve ce site et active la <strong>Caméra</strong>' },
+    ];
+  } else if (dev.isIOS && dev.isSafari) {
+    steps = [
+      { num: '1', text: 'Ouvre <strong>Réglages</strong> de ton iPhone' },
+      { num: '2', text: 'Va dans <strong>Safari → Caméra</strong>' },
+      { num: '3', text: 'Sélectionne <strong>Autoriser</strong>' },
+    ];
+    note = '⚠️ Sur iOS, seul Safari peut accéder à la caméra dans les pages web.';
+    showSettingsBtn = false;
+  } else if (dev.isIOS && dev.isChrome) {
+    steps = [
+      { num: '1', text: 'Ouvre <strong>Réglages</strong> de ton iPhone' },
+      { num: '2', text: 'Descends jusqu\'à <strong>Chrome</strong>' },
+      { num: '3', text: 'Active <strong>Caméra</strong>' },
+    ];
+    showSettingsBtn = false;
+  } else {
+    // Desktop fallback
+    steps = [
+      { num: '1', text: 'Clique sur l\'icône 🔒 ou 📷 dans la barre d\'adresse' },
+      { num: '2', text: 'Trouve <strong>Caméra</strong> et sélectionne <strong>Autoriser</strong>' },
+      { num: '3', text: 'Recharge la page et réessaie' },
+    ];
+    showSettingsBtn = false;
+    note = '💡 Sur PC : Chrome, Edge et Firefox supportent la détection.';
+  }
+
+  // Render steps
+  stepsEl.innerHTML = steps.map(s =>
+    `<div class="perm-step">
+      <div class="perm-step-num">${s.num}</div>
+      <div>${s.text}</div>
+    </div>`
+  ).join('');
+
+  noteEl.textContent = note;
+  btnSettings.style.display = showSettingsBtn ? 'block' : 'none';
+
+  modal.style.display = 'flex';
+}
+
+function hidePermissionModal() {
+  document.getElementById('permModal').style.display = 'none';
+}
+
+function openPermSettings() {
+  const dev = detectDevice();
+  // Deep link attempts — Android only works reliably on some browsers
+  if (dev.isAndroid) {
+    // Try to open Android app settings via intent (works on some Android browsers)
+    window.location.href = 'intent://settings/application_details#Intent;scheme=android-app;package=com.android.settings;end';
+    // Fallback after short delay
+    setTimeout(() => {
+      alert('⚙️ Va dans :\nParamètres → Applications → Chrome → Autorisations → Caméra\n\nOu appuie sur l\'icône 🔒 dans la barre d\'adresse Chrome.');
+    }, 800);
+  } else {
+    alert('⚙️ Appuie sur l\'icône 🔒 dans la barre d\'adresse de ton navigateur, puis active la Caméra.');
+  }
+}
+
+function retryCamera() {
+  hidePermissionModal();
+  startCamera();
+}
+
+// Override startCamera to show modal on error
+const _originalStartCamera = startCamera;
+async function startCamera() {
+  const errContainer = document.getElementById('errorContainer');
+  errContainer.innerHTML = '';
+  
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+    });
+    
+    videoEl.srcObject = videoStream;
+    videoEl.style.display = 'block';
+    canvasEl.style.display = 'block';
+    document.getElementById('camPlaceholder').style.display = 'none';
+    document.getElementById('camOverlay').style.display = 'flex';
+    document.getElementById('angleDisplay').style.display = 'block';
+    document.getElementById('phaseIndicator').style.display = 'block';
+    document.getElementById('btnStart').style.display = 'none';
+    document.getElementById('btnStop').style.display = 'inline-flex';
+    document.getElementById('mpStatus').style.display = 'block';
+    
+    gameState.cameraActive = true;
+    await initMediaPipe();
+    
+  } catch (err) {
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      showPermissionModal();
+    } else {
+      errContainer.innerHTML = `<div class="error-msg">⚠️ Erreur caméra : ${err.message}</div>`;
+    }
+  }
+}
+</script>
+
+<!-- Permission Modal -->
+<div class="perm-modal" id="permModal" style="display:none">
+  <div class="perm-box">
+    <div class="perm-icon">🔒</div>
+    <div class="perm-title">ACCÈS CAMÉRA REFUSÉ</div>
+    <div class="perm-desc">Pour détecter tes pompes, autorise l'accès à la caméra :</div>
+    <div class="perm-steps" id="permSteps"></div>
+    <button class="btn-perm-settings" id="btnPermSettings" onclick="openPermSettings()">
+      ⚙️ OUVRIR LES PARAMÈTRES
+    </button>
+    <button class="btn-perm-retry" onclick="retryCamera()">
+      ↺ RÉESSAYER
+    </button>
+    <div class="perm-note" id="permNote"></div>
+  </div>
+</div>
+
+</body>
+</html>
